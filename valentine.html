@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>A Journey to My Heart</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Quicksand:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --primary: #d63031;
+        --secondary: #ff7675;
+        --accent: #fab1a0;
+        --gold: #dfe6e9;
+        --bg: radial-gradient(circle, #2d3436 0%, #000000 100%);
+        --shadow: rgba(0, 0, 0, 0.5);
+      }
+
+      * {
+        touch-action: manipulation;
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        background: var(--bg);
+        font-family: "Quicksand", sans-serif;
+        overflow: hidden;
+        color: white;
+      }
+
+      /* --- AUDIO CONTROLS --- */
+      .audio-controls {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 100;
+      }
+
+      .mute-btn {
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid var(--secondary);
+        color: white;
+        padding: 10px;
+        border-radius: 50%;
+        cursor: pointer;
+        backdrop-filter: blur(5px);
+      }
+
+      /* --- ENVELOPE SECTION --- */
+      .envelope-container {
+        position: relative;
+        z-index: 10;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        max-width: 500px;
+      }
+
+      .envelope-wrapper {
+        position: relative;
+        width: 450px;
+        height: 280px;
+        background: var(--primary);
+        border-radius: 0 0 15px 15px;
+        box-shadow: 0 30px 60px var(--shadow);
+        cursor: pointer;
+        perspective: 1500px;
+        transition: transform 0.4s ease;
+      }
+
+      .envelope-wrapper:hover {
+        transform: translateY(-10px) rotateX(5deg);
+      }
+
+      .envelope-wrapper::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(
+          135deg,
+          rgba(255, 255, 255, 0.1) 0%,
+          rgba(0, 0, 0, 0.1) 100%
+        );
+        border-radius: 0 0 15px 15px;
+        z-index: 2;
+      }
+
+      .flap {
+        position: absolute;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: var(--secondary);
+        clip-path: polygon(0 0, 50% 60%, 100% 0);
+        transform-origin: top;
+        transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+        z-index: 5;
+        border-top: 2px solid rgba(255, 255, 255, 0.2);
+      }
+
+      .envelope-wrapper.open .flap {
+        transform: rotateX(180deg);
+        z-index: 1;
+      }
+
+      .letter-card {
+        position: absolute;
+        bottom: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 90%;
+        height: 80%;
+        background: #fffafa;
+        border-radius: 10px;
+        padding: 30px;
+        text-align: center;
+        transition: all 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        z-index: 3;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        color: #2d3436;
+      }
+
+      .envelope-wrapper.open .letter-card {
+        transform: translateX(-50%) translateY(-220px);
+        height: 380px;
+        z-index: 6;
+      }
+
+      .letter-card h2 {
+        font-family: "Dancing Script";
+        color: var(--primary);
+        margin-top: 0;
+        font-size: 2.2rem;
+      }
+      .letter-card p {
+        font-size: 1.1rem;
+        line-height: 1.6;
+        margin-bottom: 20px;
+      }
+
+      .wax-seal {
+        position: absolute;
+        top: 45%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 70px;
+        height: 70px;
+        background: #b33939;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        z-index: 10;
+        box-shadow:
+          0 4px 10px rgba(0, 0, 0, 0.3),
+          inset 0 0 10px rgba(0, 0, 0, 0.5);
+        border: 2px solid #8a2b2b;
+        transition: opacity 0.4s ease;
+      }
+
+      .envelope-wrapper.open .wax-seal {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      /* --- MAZE SECTION --- */
+      #maze-game {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+        animation: fadeIn 1s ease;
+      }
+
+      canvas {
+        background: rgba(255, 255, 255, 0.08);
+        border: 4px solid var(--primary);
+        border-radius: 15px;
+        box-shadow: 0 0 40px rgba(214, 48, 49, 0.4);
+      }
+
+      .d-btn {
+        width: 65px;
+        height: 65px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 2px solid var(--secondary);
+        color: white;
+        border-radius: 50%;
+        font-size: 1.5rem;
+        cursor: pointer;
+        transition: 0.2s;
+        backdrop-filter: blur(5px);
+      }
+
+      .d-btn:active {
+        background: var(--primary);
+        transform: scale(0.9);
+      }
+
+      .btn {
+        padding: 15px 40px;
+        background: var(--primary);
+        color: white;
+        border: none;
+        border-radius: 50px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        box-shadow: 0 10px 20px rgba(214, 48, 49, 0.3);
+      }
+
+      .btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 15px 25px rgba(214, 48, 49, 0.4);
+        background: #e17055;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      @media (max-width: 500px) {
+        .envelope-wrapper {
+          width: 320px;
+          height: 200px;
+        }
+        .envelope-wrapper.open .letter-card {
+          height: 320px;
+          transform: translateX(-50%) translateY(-150px);
+        }
+        .letter-card h2 {
+          font-size: 1.5rem;
+        }
+        .letter-card p {
+          font-size: 0.9rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <audio id="bgMusic" loop>
+      <source src="valentine.mp3" type="audio/mpeg" />
+    </audio>
+    <audio id="winSound">
+      <source src="valentine.mp3" type="audio/mpeg" />
+    </audio>
+
+    <div class="audio-controls">
+      <button class="mute-btn" onclick="toggleMute()" id="muteBtn">🔊</button>
+    </div>
+
+    <div class="envelope-container" id="envContainer">
+      <div
+        class="envelope-wrapper"
+        id="envWrapper"
+        onclick="openEnvelope(event)"
+      >
+        <div class="flap"></div>
+        <div class="wax-seal">❤️</div>
+        <div class="letter-card">
+          <h2>My Dearest,</h2>
+          <p>
+            The path to my heart is a journey I only want to share with you.
+            Will you navigate through the twists and turns?
+          </p>
+          <button class="btn" onclick="startMaze(event)">
+            Start the Journey
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="maze-game">
+      <h2
+        style="
+          font-family: &quot;Dancing Script&quot;;
+          color: var(--secondary);
+          font-size: 2.5rem;
+          margin: 0 0 20px 0;
+        "
+      >
+        Find My Heart
+      </h2>
+      <canvas id="mazeCanvas" width="360" height="360"></canvas>
+      <div
+        class="d-pad"
+        style="
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 10px;
+          margin-top: 20px;
+        "
+      >
+        <div></div>
+        <button class="d-btn" onclick="move('up')">▲</button>
+        <div></div>
+        <button class="d-btn" onclick="move('left')">◀</button>
+        <button class="d-btn" onclick="move('down')">▼</button>
+        <button class="d-btn" onclick="move('right')">▶</button>
+      </div>
+    </div>
+
+    <div id="win-screen" style="display: none; text-align: center">
+      <h1
+        style="
+          font-family: &quot;Dancing Script&quot;;
+          font-size: 4rem;
+          color: var(--secondary);
+          margin: 0;
+        "
+      >
+        You Found It! ❤️
+      </h1>
+      <p style="font-size: 1.5rem">My heart is yours forever.</p>
+      <h2 style="margin: 30px 0">Will you be my Valentine?</h2>
+      <button class="btn" onclick="location.reload()">
+        Begin Forever Again
+      </button>
+    </div>
+
+    <script>
+      const canvas = document.getElementById("mazeCanvas");
+      const ctx = canvas.getContext("2d");
+      const bgMusic = document.getElementById("bgMusic");
+      const winSound = document.getElementById("winSound");
+      const size = 12;
+      const cellSize = canvas.width / size;
+      let maze, player;
+
+      function toggleMute() {
+        bgMusic.muted = !bgMusic.muted;
+        document.getElementById("muteBtn").innerText = bgMusic.muted
+          ? "🔇"
+          : "🔊";
+      }
+
+      function openEnvelope(e) {
+        const wrapper = document.getElementById("envWrapper");
+        if (!wrapper.classList.contains("open")) {
+          wrapper.classList.add("open");
+          createFloatingHearts();
+          // Start Music on Interaction
+          bgMusic
+            .play()
+            .catch(() => console.log("Music waiting for interaction"));
+          bgMusic.volume = 0.5;
+        }
+      }
+
+      function startMaze(e) {
+        e.stopPropagation();
+        document.getElementById("envContainer").style.display = "none";
+        document.getElementById("maze-game").style.display = "flex";
+        initMaze();
+      }
+
+      function initMaze() {
+        maze = Array.from({ length: size }, () =>
+          Array.from({ length: size }, () => ({
+            visited: false,
+            walls: { top: true, right: true, bottom: true, left: true },
+          })),
+        );
+
+        let stack = [];
+        let current = { x: 0, y: 0 };
+        maze[0][0].visited = true;
+
+        while (true) {
+          let neighbors = getUnvisited(current);
+          if (neighbors.length > 0) {
+            let next = neighbors[Math.floor(Math.random() * neighbors.length)];
+            removeWall(current, next);
+            stack.push(current);
+            current = next;
+            maze[current.y][current.x].visited = true;
+          } else if (stack.length > 0) {
+            current = stack.pop();
+          } else break;
+        }
+        player = { x: 0, y: 0 };
+        draw();
+      }
+
+      function getUnvisited(c) {
+        let n = [];
+        if (c.y > 0 && !maze[c.y - 1][c.x].visited)
+          n.push({ x: c.x, y: c.y - 1 });
+        if (c.x < size - 1 && !maze[c.y][c.x + 1].visited)
+          n.push({ x: c.x + 1, y: c.y });
+        if (c.y < size - 1 && !maze[c.y + 1][c.x].visited)
+          n.push({ x: c.x, y: c.y + 1 });
+        if (c.x > 0 && !maze[c.y][c.x - 1].visited)
+          n.push({ x: c.x - 1, y: c.y });
+        return n;
+      }
+
+      function removeWall(a, b) {
+        if (a.x < b.x) {
+          maze[a.y][a.x].walls.right = false;
+          maze[b.y][b.x].walls.left = false;
+        } else if (a.x > b.x) {
+          maze[a.y][a.x].walls.left = false;
+          maze[b.y][b.x].walls.right = false;
+        } else if (a.y < b.y) {
+          maze[a.y][a.x].walls.bottom = false;
+          maze[b.y][b.x].walls.top = false;
+        } else if (a.y > b.y) {
+          maze[a.y][a.x].walls.top = false;
+          maze[b.y][b.x].walls.bottom = false;
+        }
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = "#ff7675";
+        ctx.lineWidth = 4;
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            let px = x * cellSize,
+              py = y * cellSize;
+            if (maze[y][x].walls.top) {
+              ctx.beginPath();
+              ctx.moveTo(px, py);
+              ctx.lineTo(px + cellSize, py);
+              ctx.stroke();
+            }
+            if (maze[y][x].walls.right) {
+              ctx.beginPath();
+              ctx.moveTo(px + cellSize, py);
+              ctx.lineTo(px + cellSize, py + cellSize);
+              ctx.stroke();
+            }
+            if (maze[y][x].walls.bottom) {
+              ctx.beginPath();
+              ctx.moveTo(px, py + cellSize);
+              ctx.lineTo(px + cellSize, py + cellSize);
+              ctx.stroke();
+            }
+            if (maze[y][x].walls.left) {
+              ctx.beginPath();
+              ctx.moveTo(px, py);
+              ctx.lineTo(px, py + cellSize);
+              ctx.stroke();
+            }
+          }
+        }
+        ctx.font = "24px serif";
+        ctx.fillText(
+          "💖",
+          (size - 1) * cellSize + 8,
+          (size - 1) * cellSize + 28,
+        );
+        ctx.fillText("🌹", player.x * cellSize + 8, player.y * cellSize + 28);
+      }
+
+      function move(dir) {
+        let { x, y } = player;
+        if (dir === "up" && !maze[y][x].walls.top) player.y--;
+        if (dir === "down" && !maze[y][x].walls.bottom) player.y++;
+        if (dir === "left" && !maze[y][x].walls.left) player.x--;
+        if (dir === "right" && !maze[y][x].walls.right) player.x++;
+        draw();
+        if (player.x === size - 1 && player.y === size - 1) {
+          winSound.play(); // Play win sound!
+          setTimeout(() => {
+            document.getElementById("maze-game").style.display = "none";
+            document.getElementById("win-screen").style.display = "block";
+            createFloatingHearts(); // Extra hearts for victory
+          }, 400);
+        }
+      }
+
+      function createFloatingHearts() {
+        for (let i = 0; i < 25; i++) {
+          const heart = document.createElement("div");
+          heart.innerHTML = "❤️";
+          heart.style.position = "fixed";
+          heart.style.left = Math.random() * 100 + "vw";
+          heart.style.bottom = "-5vh";
+          heart.style.fontSize = Math.random() * 20 + 10 + "px";
+          heart.style.zIndex = "1000";
+          heart.style.pointerEvents = "none";
+          heart.style.transition = `transform ${Math.random() * 3 + 2}s linear, opacity 2s`;
+          document.body.appendChild(heart);
+
+          setTimeout(() => {
+            heart.style.transform = `translateY(-110vh) rotate(${Math.random() * 360}deg)`;
+            heart.style.opacity = "0";
+          }, 100);
+          setTimeout(() => heart.remove(), 5000);
+        }
+      }
+
+      window.addEventListener("keydown", (e) => {
+        if (
+          ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)
+        ) {
+          e.preventDefault(); // Stop scrolling while playing
+          move(e.key.replace("Arrow", "").toLowerCase());
+        }
+      });
+    </script>
+  </body>
+</html>
